@@ -1,0 +1,21 @@
+# ReplicaSet independiente (sin Deployment) para comparar ambos conceptos
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: redis-rs
+  namespace: monitoreo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7.4-alpine
+          ports:
+            - containerPort: 6379

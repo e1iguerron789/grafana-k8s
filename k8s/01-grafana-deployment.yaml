@@ -1,0 +1,53 @@
+# Deployment de Grafana: administra un ReplicaSet que mantiene 3 Pods
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: monitoreo
+  labels:
+    app: grafana
+spec:
+  replicas: 3                      # numero deseado de Pods
+  revisionHistoryLimit: 5          # ReplicaSets antiguos guardados para rollback
+  selector:
+    matchLabels:
+      app: grafana                 # el ReplicaSet controla los Pods con esta etiqueta
+  strategy:
+    type: RollingUpdate            # actualiza Pod por Pod sin cortar el servicio
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:                        # plantilla de cada Pod
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:11.2.0
+          ports:
+            - containerPort: 3000
+          env:
+            - name: GF_SECURITY_ADMIN_USER
+              value: admin
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              value: admin123
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          readinessProbe:          # el Pod recibe trafico solo cuando Grafana responde
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:           # si deja de responder, Kubernetes reinicia el contenedor
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 10
